@@ -1,0 +1,36 @@
+name: Build DMG (dispatch)
+
+# Throwaway workflow: builds dist/Freefall.dmg on an Apple-silicon macOS runner
+# so a Linux host can hand over an installable app. Not part of the PR.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dmg:
+    runs-on: macos-14
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Show toolchain
+        run: |
+          uname -s -m
+          swift --version | head -2
+          python3 --version
+      - name: Build the DMG
+        run: ./scripts/build_dmg.sh
+      - name: List output
+        run: ls -l dist && shasum -a 256 dist/Freefall.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Freefall-dmg
+          path: |
+            dist/Freefall.dmg
+            dist/SHA256SUMS
+          if-no-files-found: error
